@@ -1,0 +1,25 @@
+<!doctype html><html><body><script>
+const slot='memorymesh.workspace.v1';
+function send(type, data={}) {parent.postMessage({isStreamlitMessage:true,type,...data},'*');}
+function valid(k){return typeof k==='string' && /^[A-Za-z0-9_-]{43}$/.test(k);}
+let last='';
+window.addEventListener('message', e=>{
+ if(e.source!==parent || e.data?.type!=='streamlit:render') return;
+ let result;
+ try {
+  let k=localStorage.getItem(slot), fresh=false;
+  const requested=e.data.args?.adopt;
+  if(valid(requested)){k=requested;localStorage.setItem(slot,k);}
+  if(!valid(k)){
+   const bytes=crypto.getRandomValues(new Uint8Array(32));
+   k=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   localStorage.setItem(slot,k); fresh=true;
+  }
+  result={key:k};
+ } catch(err){result={error:'Browser storage unavailable'};}
+ const encoded=JSON.stringify(result);
+ if(encoded!==last){last=encoded;send('streamlit:setComponentValue',{value:result,dataType:'json'});}
+ send('streamlit:setFrameHeight',{height:0});
+});
+send('streamlit:componentReady',{apiVersion:1});send('streamlit:setFrameHeight',{height:0});
+</script></body></html>
